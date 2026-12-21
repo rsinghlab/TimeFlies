@@ -96,6 +96,8 @@ TimeFlies was originally developed as an snRNA-seq aging clock for *Drosophila m
 
 ## Citation
 
+If you use TimeFlies in your research, please cite the paper by Nikolai Tennant, Ananya Pavuluri, Gunjan Singh, Kaitlyn Cortez, Kate O'Connor-Giles, Erica Larschan and Ritambhara Singh.
+
 ```bibtex
 @article{tennant2026timeflies,
   title     = {An {snRNA}-seq aging clock for the fruit fly head sheds light
@@ -113,4 +115,4 @@ TimeFlies was originally developed as an snRNA-seq aging clock for *Drosophila m
 
 ## License
 
-[CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). See [LICENSE](LICENSE) for terms.
+The TimeFlies software is available under the [BSD 3-Clause License](LICENSE). The article and source datasets have their own terms.

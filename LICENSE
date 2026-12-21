@@ -1,36 +1,28 @@
-Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+BSD 3-Clause License
 
-Copyright (c) 2026 Singh Lab, Brown University
-Authors: Nikolai Tennant, Ananya Pavuluri, Gunjan Singh, Kaitlyn Cortez,
-         Kate O'Connor-Giles, Erica Larschan, Ritambhara Singh
+Copyright (c) 2026, Singh Lab, Brown University
 
-This work is licensed under the Creative Commons
-Attribution-NonCommercial-NoDerivatives 4.0 International License.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
 
-You are free to:
-  Share — copy and redistribute the material in any medium or format
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
 
-Under the following terms:
-  Attribution — You must give appropriate credit, provide a link to the
-  license, and indicate if changes were made.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
 
-  NonCommercial — You may not use the material for commercial purposes.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
 
-  NoDerivatives — If you remix, transform, or build upon the material,
-  you may not distribute the modified material.
-
-No additional restrictions — You may not apply legal terms or technological
-measures that legally restrict others from doing anything the license permits.
-
-CITATION REQUIREMENT:
-Any use of this software must cite the associated publication:
-
-  Tennant, N., Pavuluri, A., Singh, G., Cortez, K., O'Connor-Giles, K.,
-  Larschan, E., & Singh, R. (2026). An snRNA-seq aging clock for the
-  fruit fly head sheds light on sex-biased aging. Scientific Reports.
-
-Full license text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
-
-DISCLAIMER:
-This software is provided "as is" without warranty of any kind. The authors
-are not liable for any claim, damages, or liability arising from its use.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
