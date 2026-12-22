@@ -1,19 +1,40 @@
 # TimeFlies
 
-A single-nucleus RNA-seq aging clock for the *Drosophila melanogaster* head, built on a 1D convolutional neural network.
+TimeFlies is an aging clock for the head of *Drosophila melanogaster*. It uses the RNA profile of a single nucleus to classify the donor's age as 5, 30, 50 or 70 days.
 
-**Paper:** Tennant, Pavuluri, Singh, Cortez, O'Connor-Giles, Larschan & Singh. "An snRNA-seq aging clock for the fruit fly head sheds light on sex-biased aging." *Scientific Reports* (2026). [doi:10.1038/s41598-026-48613-0](https://doi.org/10.1038/s41598-026-48613-0)
+[Read the paper and supplements](https://doi.org/10.1038/s41598-026-48613-0) · [Find a research revision](#research-revisions) · [Install the package](#installation) · [Cite the study](#citation)
+
+## Research revisions
+
+The research began with TensorFlow scripts and continued with the installable TimeFlies package. Both were used in experiments. The table links to the code available at each stage. Individual runs also depended on the input matrix, split, settings and software environment.
+
+| Stage | Start here | What to look for |
+|---|---|---|
+| November 2024 | [Head clock scripts](https://github.com/rsinghlab/TimeFlies/tree/412ec7b2f31408f26739ba5800aae60fbed9f74b/Code) | Training, gene filters, cell-type and sex selection, and SHAP |
+| February 2025 | [CNN settings](https://github.com/rsinghlab/TimeFlies/blob/7f669bce093a8c4413abf9f40a9edb425157bace/Code/config.py) | Alternative convolution and dense layer configurations |
+| July 2025 | [Manuscript revision](https://github.com/rsinghlab/TimeFlies/tree/0126dc36044da5ecdd8f738806ff274afb2a7013/Code) | The scVI preprocessing script and its companion configuration |
+| September 2025 | [Installable package](https://github.com/rsinghlab/TimeFlies/tree/dd0559057a3f21c2d027b0d92d706d850b0ac7f8) | Analysis queues and age-matched training |
+| October 2025 | [Cross-dataset support](https://github.com/rsinghlab/TimeFlies/tree/e4da3d3eb693f9e40faa90c2d8885128b5130a07) | Keras compatibility and evaluation across datasets |
+
+Use the historical snapshots to inspect the methods. For an exact replay, match the revision to a saved configuration, training and evaluation records, and dataset identifiers. The `v1.0.0` tag captures the April 2026 package. The current package defaults alone cannot establish which run produced a paper figure.
+
+[Figure 4](https://www.nature.com/articles/s41598-026-48613-0/figures/4) reports overlap between age-predictive genes and genes differentially expressed in Alzheimer's disease fly models. Evaluating a clock on a different atlas is a separate analysis.
 
 ## Installation
 
-```bash
-uv pip install git+https://github.com/rsinghlab/TimeFlies
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Work from the repository root so the package can find the three YAML configuration files. These instructions apply to the current TensorFlow package.
 
-# With batch correction support (scvi-tools + PyTorch)
-uv pip install "timeflies[batch-correction] @ git+https://github.com/rsinghlab/TimeFlies"
+```bash
+git clone https://github.com/rsinghlab/TimeFlies.git
+cd TimeFlies
+uv venv --python 3.12
+uv pip install -e .
+uv run --no-sync timeflies --help
 ```
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+For scVI batch correction, install `uv pip install -e ".[batch-correction]"` in the same environment. Activate with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Alternatively, prefix commands below with `uv run --no-sync`.
+
+Save the output of `git rev-parse HEAD` and `uv pip freeze` with your input identifiers and copies of the YAML files when starting a study.
 
 ## Quick Start
 
@@ -89,10 +110,6 @@ The AFCA dataset used in the paper contains 289,981 cells across 15,992 genes wi
 ## Models
 
 The primary model is a 1D CNN classifying donor age from genome-wide expression profiles. Benchmarking models are also provided: XGBoost, Random Forest, MLP, and Logistic Regression. SHAP values (GradientExplainer) are available for interpretability.
-
-## About
-
-TimeFlies was originally developed as an snRNA-seq aging clock for *Drosophila melanogaster* head tissue. Aging biomarker genes identified by the clock were cross-validated against differentially expressed genes in Alzheimer's disease fly models (ADFCA). The underlying framework has since been adapted to be more general-purpose and can be applied to any single-cell classification task with AnnData input.
 
 ## Citation
 
