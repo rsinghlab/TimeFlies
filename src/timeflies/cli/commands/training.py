@@ -86,21 +86,17 @@ def train_command(args, config) -> int:
 def batch_command(args) -> int:
     """Run batch correction pipeline."""
 
-    print(f"Running batch correction for {args.tissue} tissue...")
-
-    # Determine project from CLI args or config
     from ...core.active_config import get_config_for_active_project
 
-    if hasattr(args, "project") and args.project:
-        project = args.project
-    else:
-        try:
-            config = get_config_for_active_project()
-            project = getattr(config.data, "project", "fruitfly_aging")
-        except Exception:
-            project = "fruitfly_aging"
+    project = getattr(args, "project", None)
+    tissue = getattr(args, "tissue", None)
+    if not project or not tissue:
+        config = get_config_for_active_project()
+        project = project or config.project
+        tissue = tissue or config.data.tissue
 
-    base_dir = Path(f"data/{project}/{args.tissue}")
+    print(f"Running batch correction for {tissue} tissue...")
+    base_dir = Path("data") / project / tissue
 
     # Check if batch correction is enabled for this project
     try:
@@ -154,7 +150,7 @@ def batch_command(args) -> int:
     try:
         # Try to instantiate BatchCorrector (will check dependencies)
         batch_corrector = BatchCorrector(
-            tissue=args.tissue,
+            tissue=tissue,
             base_dir=base_dir,
             project=project,
         )
@@ -162,14 +158,13 @@ def batch_command(args) -> int:
 
     except ImportError:
         print("Batch correction dependencies not installed.")
-        print("Install with: uv pip install 'timeflies[batch-correction]'")
+        print("Install with: uv sync --locked --extra batch-correction")
         return 1
 
     # Dependencies available, run batch correction
     try:
         print("Training scVI model on TRAINING data only...")
         print("Then applying trained model to evaluation data (query mode)...")
-        print("This prevents data leakage into the holdout set.")
         batch_corrector.run_batch_correction()
 
         print(f"\nDone. Created batch-corrected files in {base_dir}/")

@@ -2,11 +2,11 @@
 
 TimeFlies is an aging clock for the head of *Drosophila melanogaster*. It uses the RNA profile of a single nucleus to classify the donor's age as 5, 30, 50 or 70 days.
 
-[Read the paper and supplements](https://doi.org/10.1038/s41598-026-48613-0) · [Find a research revision](#research-revisions) · [Install the package](#installation) · [Cite the study](#citation)
+[Read the paper and supplements](https://doi.org/10.1038/s41598-026-48613-0) · [Reading Figure 1](#reading-figure-1) · [Research revisions](#research-revisions) · [Installation](#installation) · [Try the example](#check-the-installation-without-the-atlas) · [Cite the study](#citation)
 
 ## Research revisions
 
-The research began with TensorFlow scripts and continued with the installable TimeFlies package. Both were used in experiments. The table links to the code available at each stage. Individual runs also depended on the input matrix, split, settings and software environment.
+We used both the original TensorFlow scripts and the later installable package in our research. The links below point to the code available at each stage.
 
 | Stage | Start here | What to look for |
 |---|---|---|
@@ -16,9 +16,24 @@ The research began with TensorFlow scripts and continued with the installable Ti
 | September 2025 | [Installable package](https://github.com/rsinghlab/TimeFlies/tree/dd0559057a3f21c2d027b0d92d706d850b0ac7f8) | Analysis queues and age-matched training |
 | October 2025 | [Cross-dataset support](https://github.com/rsinghlab/TimeFlies/tree/e4da3d3eb693f9e40faa90c2d8885128b5130a07) | Keras compatibility and evaluation across datasets |
 
-Use the historical snapshots to inspect the methods. For an exact replay, match the revision to a saved configuration, training and evaluation records, and dataset identifiers. The `v1.0.0` tag captures the April 2026 package. The current package defaults alone cannot establish which run produced a paper figure.
+The [v1.0.0 tag](https://github.com/rsinghlab/TimeFlies/tree/v1.0.0) captures the April 2026 package. For new studies, [Clocksmith](https://nikolaitennant.com/clocksmith/timeflies.html) provides a separate PyTorch implementation of TimeFlies and examples of testing on unseen libraries.
 
 [Figure 4](https://www.nature.com/articles/s41598-026-48613-0/figures/4) reports overlap between age-predictive genes and genes differentially expressed in Alzheimer's disease fly models. Evaluating a clock on a different atlas is a separate analysis.
+
+## Reading Figure 1
+
+The [paper](https://doi.org/10.1038/s41598-026-48613-0) reports 94.62% accuracy and an F1 score of 0.9451 for the model trained across cell types. Each prediction assigns a nucleus to one of four donor age groups.
+
+| What to check | Published analysis |
+|---|---|
+| Data | [Aging Fly Cell Atlas](https://doi.org/10.1126/science.adg0934), head subset, 289,981 nuclei and 15,992 genes. The labels are 5, 30, 50 and 70 days. |
+| Evaluation | The Methods section describes an 80% training, 10% validation and 10% test split of individual expression profiles. Figure 1A summarizes five seeds. This measures performance on held-out nuclei. To assess transfer to a new library or study, hold out the entire library or study. |
+| Model | TensorFlow 1D CNN with the full gene set. Figure 6 and Supplementary Tables 1–5 describe the architectures tested. Supplementary Figure 4 compares raw and scVI-corrected inputs. |
+| Outputs | Figure 1A reports held-out accuracy and F1. Figure 1B ranks features by their contribution to predictions. A high rank alone cannot establish a causal role in aging. |
+
+**How the package defaults differ.** At [7194478](https://github.com/rsinghlab/TimeFlies/tree/7194478a57cdca073794a6bc70b1be539384b73f), the [setup settings](https://github.com/rsinghlab/TimeFlies/blob/7194478a57cdca073794a6bc70b1be539384b73f/configs/setup.yaml#L16-L20) request 5,000 evaluation profiles for the full atlas. The [training settings](https://github.com/rsinghlab/TimeFlies/blob/7194478a57cdca073794a6bc70b1be539384b73f/configs/default.yaml#L35-L71) exclude mixed-sex profiles and reserve 20% of the remaining training data for validation. See [data splitting](https://github.com/rsinghlab/TimeFlies/blob/7194478a57cdca073794a6bc70b1be539384b73f/src/timeflies/data/setup.py#L298-L314), [model fitting](https://github.com/rsinghlab/TimeFlies/blob/7194478a57cdca073794a6bc70b1be539384b73f/src/timeflies/models/model.py#L1148-L1172) and [evaluation](https://github.com/rsinghlab/TimeFlies/blob/7194478a57cdca073794a6bc70b1be539384b73f/src/timeflies/evaluation/metrics.py#L260-L291).
+
+The quick start trains a new model. [`timeflies evaluate`](src/timeflies/cli/commands/training.py) scores a saved model on the evaluation split. Compare its `metrics.json` with Figure 1A only after matching the evaluation design. An exact replay requires the original input version, split IDs, settings, weights and predictions for each seed. The repository does not link all of these records to the figure. Record new runs separately with the date, input checksum, split IDs, code revision and settings.
 
 ## Installation
 
@@ -27,18 +42,29 @@ Use Python 3.12 and [uv](https://docs.astral.sh/uv/). Work from the repository r
 ```bash
 git clone https://github.com/rsinghlab/TimeFlies.git
 cd TimeFlies
-uv venv --python 3.12
-uv pip install -e .
+uv sync --locked --python 3.12
 uv run --no-sync timeflies --help
 ```
 
-For scVI batch correction, install `uv pip install -e ".[batch-correction]"` in the same environment. Activate with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Alternatively, prefix commands below with `uv run --no-sync`.
+Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in Windows PowerShell. Alternatively, prefix commands below with `uv run --no-sync`.
 
-Save the output of `git rev-parse HEAD` and `uv pip freeze` with your input identifiers and copies of the YAML files when starting a study.
+Save the output of `git rev-parse HEAD` and `uv pip freeze` alongside the YAML files.
 
 ## Quick Start
 
-### Command line
+### Check the installation without the atlas
+
+From the repository root after installation, run
+
+```bash
+uv run --no-sync python examples/check_install.py
+```
+
+The example trains for one epoch on a CPU using [50 profiles and 100 genes](tests/fixtures/fruitfly_aging/tiny_head.h5ad). It copies the data and settings to a temporary directory and prints the path to the results.
+
+The example reserves ten profiles for evaluation. Two carry the `mix` label and the default filter excludes them. The check expects eight predictions. Open `evaluation/predictions.csv` to compare `actual_age` and `predicted_age`. The four `prob_age_*` columns give the probabilities for days 5, 30, 50 and 70. The adjacent `metrics.json` summarizes the run. This small example checks the installation. Its accuracy tells you little about performance on the atlas.
+
+### Train on your own data
 
 ```bash
 # 1. Place *_original.h5ad files in data/[project]/[tissue]/
@@ -48,6 +74,19 @@ timeflies setup          # create holdout eval set, directories
 timeflies train          # train model with automatic evaluation
 timeflies evaluate       # evaluate on holdout set
 ```
+
+### Optional scVI inputs
+
+After `timeflies setup`, run these commands with the same project and tissue selected.
+
+```bash
+uv sync --locked --extra batch-correction
+uv run --no-sync timeflies batch-correct
+uv run --no-sync timeflies --batch-corrected train
+uv run --no-sync timeflies --batch-corrected evaluate
+```
+
+The first TimeFlies command fits scVI on the training split. It saves the original counts and normalized expression in separate layers of `*_train_batch.h5ad` and `*_eval_batch.h5ad`. The flag selects the normalized expression layer for training and evaluation. Check for residual batch effects before interpreting results. Only the optional integration metrics need `uv pip install scib`.
 
 ### Python
 
@@ -72,7 +111,7 @@ All CLI commands are available as Python functions: `setup()`, `train()`, `evalu
 | `timeflies analyze` | Run project-specific analysis scripts |
 | `timeflies eda` | Exploratory data analysis |
 | `timeflies split` | Create train/eval data splits only |
-| `timeflies batch-correct` | Apply scVI batch correction (requires `[batch-correction]` extra) |
+| `timeflies --tissue head batch-correct` | Generate scVI inputs (requires `[batch-correction]` extra) |
 | `timeflies tune` | Hyperparameter optimization (grid, random, or Bayesian) |
 | `timeflies queue` | Sequential multi-model training |
 | `timeflies test` | Run test suite |
