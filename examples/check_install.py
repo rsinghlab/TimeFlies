@@ -1,6 +1,7 @@
 """Run one CPU epoch on the bundled head example, outside the user's data directory."""
 
 import csv
+import json
 import math
 import os
 import shutil
@@ -33,9 +34,16 @@ def main():
     for command in ("setup", "train"):
         subprocess.run([*cli, command], cwd=work, env=env, check=True)
 
-    (predictions,) = (work / "outputs").glob(
-        "fruitfly_aging/experiments/uncorrected/classification/all_runs/"
-        "head_cnn_age_all/experiment_1/evaluation/predictions.csv"
+    predictions = (
+        work
+        / "outputs"
+        / (
+            "fruitfly_aging/experiments/uncorrected/classification/all_runs/"
+            "head_cnn_age_all/experiment_1/evaluation/predictions.csv"
+        )
+    )
+    metrics = json.loads(
+        predictions.with_name("metrics.json").read_text(encoding="utf-8")
     )
     with predictions.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
@@ -51,6 +59,11 @@ def main():
             raise ValueError("Invalid class probabilities")
         if predicted not in probs or probs[predicted] != max(probs.values()):
             raise ValueError("Predicted age does not match the class probabilities")
+    correct = sum(
+        float(row["actual_age"]) == float(row["predicted_age"]) for row in rows
+    )
+    if not math.isclose(metrics["accuracy"], correct / len(rows)):
+        raise ValueError("Saved accuracy does not match the predictions")
     print(
         f"Checked {len(rows)} predictions. Fixture accuracy has no scientific meaning."
     )

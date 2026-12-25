@@ -175,9 +175,7 @@ class EvaluationMetrics:
                 metrics_dir = os.path.join(output_root, "metrics")
                 metrics_filename = "evaluation_metrics.json"
 
-            # Create directory if it doesn't exist (skip during tests)
-            if not (os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("CI")):
-                os.makedirs(metrics_dir, exist_ok=True)
+            os.makedirs(metrics_dir, exist_ok=True)
 
             # Save metrics to JSON
             metrics_file = os.path.join(metrics_dir, metrics_filename)
@@ -197,9 +195,7 @@ class EvaluationMetrics:
                 # Fallback to experiment evaluation directory
                 results_dir = self.path_manager.get_experiment_evaluation_dir()
 
-            # Create directory if it doesn't exist (skip during tests)
-            if not (os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("CI")):
-                os.makedirs(results_dir, exist_ok=True)
+            os.makedirs(results_dir, exist_ok=True)
 
             # Get target variable name from config for column naming
             target_variable = getattr(self.config.data, "target_variable", "target")
