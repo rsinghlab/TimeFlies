@@ -33,12 +33,12 @@ def execute_command(args) -> bool:
     from ...core.active_config import get_config_for_active_project
 
     try:
-        if args.command == "train":
+        if args.command in ("train", "evaluate"):
             config = get_config_for_active_project()
-            return train_command(args, config) == 0
-        elif args.command == "evaluate":
-            config = get_config_for_active_project()
-            return evaluate_command(args, config) == 0
+            if getattr(args, "batch_corrected", False):
+                config.data.batch_correction.enabled = True
+            command = train_command if args.command == "train" else evaluate_command
+            return command(args, config) == 0
         elif args.command == "eda":
             config = get_config_for_active_project()
             return eda_command(args, config) == 0

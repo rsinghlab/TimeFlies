@@ -127,6 +127,16 @@ class PipelineManager:
                 self.adata_corrected,
                 self.adata_eval_corrected,
             ) = self.data_loader.load_corrected_data()
+            for original, corrected in (
+                (self.adata, self.adata_corrected),
+                (self.adata_eval, self.adata_eval_corrected),
+            ):
+                if not original.obs_names.equals(
+                    corrected.obs_names
+                ) or not original.var_names.equals(corrected.var_names):
+                    raise ValueError(
+                        "scVI identifiers do not match the current split. Run batch-correct again."
+                    )
         else:
             # Batch correction disabled
             self.adata_corrected = None
@@ -148,6 +158,13 @@ class PipelineManager:
             self.adata_original,
         ) = self.gene_filter.apply_filter()
 
+        # Apply the same gene selection to the scVI layers.
+        if self.adata_corrected is not None:
+            self.adata_corrected = self.adata_corrected[:, self.adata.var_names]
+            self.adata_eval_corrected = self.adata_eval_corrected[
+                :, self.adata_eval.var_names
+            ]
+
         # Always prepare evaluation data regardless of mode
         # This ensures consistent data for both training+eval and eval-only modes
         if self.adata_eval is not None:
@@ -157,7 +174,11 @@ class PipelineManager:
             )
 
             # Use corrected data if available, otherwise regular data
-            adata_eval_to_use = self.adata_eval_corrected or self.adata_eval
+            adata_eval_to_use = (
+                self.adata_eval_corrected
+                if self.adata_eval_corrected is not None
+                else self.adata_eval
+            )
 
             # For training mode, we'll fit components first, then prepare eval data
             # For eval-only mode, we'll use loaded components
@@ -197,7 +218,11 @@ class PipelineManager:
                 return
 
             # Evaluation: use fitted components from training to prevent data leakage
-            adata_eval = self.adata_eval_corrected or self.adata_eval
+            adata_eval = (
+                self.adata_eval_corrected
+                if self.adata_eval_corrected is not None
+                else self.adata_eval
+            )
             probability_only = getattr(self.config_instance, "probability_only", False)
             (
                 self.test_data,

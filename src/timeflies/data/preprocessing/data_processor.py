@@ -371,7 +371,7 @@ class DataPreprocessor:
 
         if norm_on:
             logging.info("Normalizing data...")
-            # scVI data is *already* log1p – so skip that part
+            # Apply log1p only to the raw-count path.
             if not bc_on:
                 train_data = np.log1p(train_data)
                 test_data = np.log1p(test_data)
@@ -424,6 +424,20 @@ class DataPreprocessor:
         ]
         return reference_data
 
+    @staticmethod
+    def _scvi_input(adata: AnnData | None) -> AnnData:
+        """Never substitute counts when the user has requested scVI expression."""
+        if adata is None:
+            raise ValueError("Missing scVI data. Run 'timeflies batch-correct' first.")
+        key = adata.uns.get("timeflies_scvi_layer", "scvi_normalized")
+        if key not in adata.layers:
+            raise ValueError(
+                f"Missing scVI expression layer {key!r}. Run batch-correct again."
+            )
+        result = adata.copy()
+        result.X = result.layers[key]
+        return result
+
     def prepare_data(self):
         """
         Preprocesses the data based on the configuration.
@@ -438,30 +452,10 @@ class DataPreprocessor:
             config.data.batch_correction, "enabled", False
         )
 
-        if batch_correction_enabled and self.adata_corrected is not None:
-            try:
-                # Only process batch-corrected data if we're using it
-                print("Using batch-corrected data...")
-                adata_corrected = self.adata_corrected.copy()
-
-                # Replace .X with scVI-normalised expression if it exists
-                if "scvi_normalized" in adata_corrected.layers:
-                    adata_corrected.X = adata_corrected.layers["scvi_normalized"]
-                    print("Using scVI-normalized expression layer")
-
-                # Process the corrected data
-                dataset_to_use = self.process_adata(adata_corrected)
-            except Exception as e:
-                print(f"Warning: Could not use batch-corrected data: {e}")
-                print("Falling back to uncorrected data...")
-                dataset_to_use = self.process_adata(self.adata)
+        if batch_correction_enabled:
+            dataset_to_use = self.process_adata(self._scvi_input(self.adata_corrected))
+            print("Using scVI-normalized expression layer")
         else:
-            # Only process uncorrected data if we're using it
-            if batch_correction_enabled:
-                print(
-                    "Batch correction requested but batch-corrected data not available"
-                )
-            # Using uncorrected data for training
             dataset_to_use = self.process_adata(self.adata)
 
         # Split the data
@@ -564,9 +558,7 @@ class DataPreprocessor:
         )
 
         if batch_correction_enabled:
-            adata = adata.copy()
-            if "scvi_normalized" in adata.layers:
-                adata.X = adata.layers["scvi_normalized"]
+            adata = self._scvi_input(adata)
 
         # Remove 'mix' if specified
         if mix_included is False:

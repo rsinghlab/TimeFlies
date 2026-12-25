@@ -3,7 +3,7 @@ TimeFlies Batch Correction using scVI.
 
 Implements proper ML workflow for batch correction:
 1. Train scVI model on train split only
-2. Use prepare_query_anndata for eval split (prevents data leakage)
+2. Align evaluation genes to the training reference
 3. Transform both splits with trained model
 4. Save results with batch-corrected data
 """
@@ -21,7 +21,6 @@ import scanpy as sc
 BATCH_CORRECTION_AVAILABLE = True  # Will be checked in __init__
 scvi = None
 torch = None
-sm = None
 
 
 class BatchCorrector:
@@ -53,8 +52,7 @@ class BatchCorrector:
 
         # Check batch correction dependencies
         try:
-            global scvi, torch, sm
-            import scib.metrics as sm
+            global scvi, torch
             import scvi
             import torch
 
@@ -63,7 +61,7 @@ class BatchCorrector:
             print(f"DEBUG: Dependency import failed: {e}")
             raise ImportError(
                 "Batch correction dependencies not available. "
-                "Install with: pip install scvi-tools scib"
+                "Install with: uv sync --locked --extra batch-correction"
             )
 
         self.tissue = tissue
@@ -206,49 +204,36 @@ class BatchCorrector:
 
     def _find_split_files(self) -> tuple[Path, Path]:
         """Find train and eval split files."""
-        # Look for train file
-        train_pattern = f"*_{self.tissue}_*_train.h5ad"
-        train_matches = list(self.base_dir.rglob(train_pattern))
-        if not train_matches:
-            train_pattern = "*_train.h5ad"
-            train_matches = list(self.base_dir.rglob(train_pattern))
-
-        # Look for eval file
-        eval_pattern = f"*_{self.tissue}_*_eval.h5ad"
-        eval_matches = list(self.base_dir.rglob(eval_pattern))
-        if not eval_matches:
-            eval_pattern = "*_eval.h5ad"
-            eval_matches = list(self.base_dir.rglob(eval_pattern))
-
-        if not train_matches or not eval_matches:
+        candidates = list(self.base_dir.rglob(f"*_{self.tissue}_*_train.h5ad"))
+        if not candidates:
+            candidates = list(self.base_dir.rglob("*_train.h5ad"))
+        if not candidates:
             raise FileNotFoundError(
-                "Could not find train/eval split files. "
-                "Run 'timeflies split' first."
+                "Missing training split. Run 'timeflies setup' first."
+            )
+        if len(candidates) > 1:
+            raise ValueError(
+                f"Multiple training splits in {self.base_dir}. Keep one pair per tissue."
             )
 
-        return train_matches[0], eval_matches[0]
+        train = candidates[0]
+        evaluation = train.with_name(
+            train.name.removesuffix("_train.h5ad") + "_eval.h5ad"
+        )
+        if not evaluation.is_file():
+            raise FileNotFoundError(
+                f"Missing evaluation split for {train.name}: {evaluation}"
+            )
+        return train, evaluation
 
     def _find_batch_split_files(self) -> tuple[Path, Path]:
-        """Find existing batch-corrected train and eval files."""
-        train_pattern = f"*_{self.tissue}_*_train_batch.h5ad"
-        train_matches = list(self.base_dir.rglob(train_pattern))
-        if not train_matches:
-            train_pattern = "*_train_batch.h5ad"
-            train_matches = list(self.base_dir.rglob(train_pattern))
+        """Read the outputs corresponding to the same input pair."""
+        train, evaluation = self._find_split_files()
+        return self._output_path(train), self._output_path(evaluation)
 
-        eval_pattern = f"*_{self.tissue}_*_eval_batch.h5ad"
-        eval_matches = list(self.base_dir.rglob(eval_pattern))
-        if not eval_matches:
-            eval_pattern = "*_eval_batch.h5ad"
-            eval_matches = list(self.base_dir.rglob(eval_pattern))
-
-        if not train_matches or not eval_matches:
-            raise FileNotFoundError(
-                "Could not find batch-corrected train/eval files. "
-                "Run batch correction first."
-            )
-
-        return train_matches[0], eval_matches[0]
+    @staticmethod
+    def _output_path(source: Path) -> Path:
+        return source.with_name(f"{source.stem}_batch.h5ad")
 
     def _prep_counts(self, adata):
         """Copy raw counts into .layers['counts'] for scVI."""
@@ -337,7 +322,7 @@ class BatchCorrector:
         )
 
         # Process eval data (CRITICAL: use prepare_query_anndata for no data leakage)
-        print("Preparing eval data as query (prevents data leakage)...")
+        print("Aligning evaluation data to the training reference...")
         scvi.model.SCVI.prepare_query_anndata(adata_eval, reference_model=model)
 
         # Get latent representation for eval data
@@ -350,31 +335,14 @@ class BatchCorrector:
 
         print("scVI outputs generated.")
 
-    def save_results(self, adata_train, adata_eval):
-        """Save batch-corrected results."""
-        output_dir = self.base_dir
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-        # Generate output filenames based on input patterns
-        train_stem = self._generate_output_filename(adata_train, "train")
-        eval_stem = self._generate_output_filename(adata_eval, "eval")
-
-        train_output = output_dir / f"{train_stem}_batch.h5ad"
-        eval_output = output_dir / f"{eval_stem}_batch.h5ad"
-
-        adata_train.write_h5ad(train_output)
-        adata_eval.write_h5ad(eval_output)
-
-        print(f"Saved batch-corrected train to: {train_output}")
-        print(f"Saved batch-corrected eval to: {eval_output}")
-
-    def _generate_output_filename(self, adata, split_type: str) -> str:
-        """Generate consistent output filename."""
-        # Try to extract project name from various sources
-        project = adata.uns.get("project") or adata.uns.get("dataset") or "project"
-
-        # Create filename pattern matching TimeFlies convention
-        return f"{project}_{self.tissue}_{split_type}"
+    def save_results(self, adata_train, adata_eval, *, split_files=None):
+        """Keep the input names so DataLoader can find both outputs."""
+        train, evaluation = split_files or self._find_split_files()
+        for adata, source in ((adata_train, train), (adata_eval, evaluation)):
+            output = self._output_path(source)
+            adata.uns["timeflies_scvi_layer"] = self.scvi_normalized_key
+            adata.write_h5ad(output)
+            print(f"Saved scVI output to: {output}")
 
     def run_batch_correction(self):
         """Run the complete batch correction workflow."""
@@ -394,7 +362,7 @@ class BatchCorrector:
         self.setup_scvi(adata_train)
         model = self.train_model(adata_train)
         self.add_scvi_outputs(model, adata_train, adata_eval)
-        self.save_results(adata_train, adata_eval)
+        self.save_results(adata_train, adata_eval, split_files=(train_file, eval_file))
 
         elapsed = time.time() - start_time
         print("=" * 60)
@@ -572,6 +540,14 @@ class BatchCorrector:
 
     def _compute_metrics(self, adata_uncorrected, adata_corrected) -> pd.DataFrame:
         """Compute scIB and silhouette metrics."""
+
+        try:
+            import scib.metrics as sm
+        except ImportError as exc:
+            raise ImportError(
+                "Optional batch metrics require scIB. Install with 'uv pip install scib' "
+                "or set run_metrics to false in configs/batch_correction.yaml."
+            ) from exc
 
         # Prepare data for scIB metrics
         adata_uncorrected.layers["counts"] = adata_uncorrected.X.copy()
