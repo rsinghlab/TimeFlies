@@ -46,7 +46,8 @@ dev = [
 ]
 batch-correction = [
     "scvi-tools>=1.0.0",
-    "torch>=2.0.0",
+    # Pyro 1.9.1, imported by scvi-tools, still calls torch.jit.script.
+    "torch>=2.0.0,<2.16",
 ]
 
 [project.scripts]
