@@ -35,6 +35,9 @@ jobs:
     - name: Test imports
       run: python -c "from timeflies.core.config_manager import ConfigManager; print('OK')"
 
+    - name: Check the installed package on the tiny head fixture
+      run: uv run --locked --python 3.12 --no-editable python examples/check_install.py
+
     - name: Run tests
       run: pytest tests/ -v --tb=short
 
@@ -52,7 +55,7 @@ jobs:
     - run: pip install ruff
 
     - name: Check
-      run: ruff check src/ tests/
+      run: ruff check src/ tests/ examples/check_install.py
 
     - name: Format
-      run: ruff format --check src/ tests/
+      run: ruff format --check src/ tests/ examples/check_install.py
